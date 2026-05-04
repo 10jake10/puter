@@ -39,6 +39,8 @@ const font_list = new Set([
 })();
 
 async function UIWindowFontPicker (options) {
+    await document.fonts.ready;
+
     // set sensible defaults
     if ( arguments.length > 0 ) {
         // if first argument is a string, then assume it is the default color
@@ -53,7 +55,10 @@ async function UIWindowFontPicker (options) {
         let h = '';
         h += '<div>';
         h += '<div style="padding: 20px; border-bottom: 1px solid #ced7e1; width: 100%; box-sizing: border-box;">';
-        h += '<div class="font-list" style="margin-bottom: 10px; height: 200px; overflow-y: scroll; background-color: white; padding: 0 10px;">';
+        h += `<input type="text" class="font-search-input" placeholder="Search fonts..." style="width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #ced7e1; border-radius: 4px; box-sizing: border-box;">`;
+        // text preview
+        const initialFont = options.default || 'Arial';
+        h += `<div class="font-preview-box" style="margin-bottom: 16px; padding: 14px; border: 1px solid #b9b9b9; border-radius: 4px; background: white; font-size: 24px; min-height: 40px; color: #414650; font-family: '${initialFont}'; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">The quick brown fox</div>`;        h += '<div class="font-list" style="margin-bottom: 10px; height: 200px; overflow-y: scroll; background-color: white; padding: 0 10px;">';
         fontAvailable.forEach(element => {
             h += `<p class="font-selector disable-user-select ${options.default === element ? 'font-selector-active' : ''}" style="font-family: '${html_encode(element)}';" data-font-family="${html_encode(element)}">${html_encode(element)}</p>`; // 👉️ one, two, three, four
         });
@@ -89,10 +94,10 @@ async function UIWindowFontPicker (options) {
             on_close: () => {
                 resolve(false);
             },
-            onAppend: function (window) {
-                let active_font = $(window).find('.font-selector-active');
+            onAppend: function (win) {
+                let active_font = $(win).find('.font-selector-active');
                 if ( active_font.length > 0 ) {
-                    window.scrollParentToChild($(window).find('.font-list').get(0), active_font.get(0));
+                    window.scrollParentToChild($(win).find('.font-list').get(0), active_font.get(0));
                 }
             },
             window_class: 'window-login',
@@ -114,6 +119,19 @@ async function UIWindowFontPicker (options) {
         $(el_window).find('.font-selector').on('click', function (e) {
             $(el_window).find('.font-selector').removeClass('font-selector-active');
             $(this).addClass('font-selector-active');
+            const selectedFont = $(this).attr('data-font-family');
+            $(el_window).find('.font-preview-box').css('font-family', `"${selectedFont}"`);
+        });
+
+        $(el_window).find('.font-search-input').on('input', function() {
+            const query = $(this).val().toLowerCase();
+            $(el_window).find('.font-selector').each(function() {
+                if ($(this).attr('data-font-family').toLowerCase().includes(query)) {
+                    $(this).show();
+                } else {
+                    $(this).hide();
+                }
+            });
         });
     });
 }
